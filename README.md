@@ -44,5 +44,5 @@ int main(void) {
 - Documenatation of simple example
 - Ticks to milliseconds for sleep
 - Stack reusage
-- Naming in code: "object" -> "synchronization primitive"
+- Fix inheritance not being recalculated when a thread which increased priority stops locking on given synchronization primitive
 - Remove mutex * from mutex_unlock to eliminate bad usage (the last locked mutex should always be the one to unlock first)?

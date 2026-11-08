@@ -107,7 +107,7 @@ static void sp0re_thread_init(
 
     thread->tick_to_wake_at = 0U;
 
-    thread->blocking_object = NULL;
+    thread->blocked_on = NULL;
 
     thread->owned_mutexes = NULL;
 }
@@ -163,32 +163,32 @@ static void sp0re_schedule()
 }
 
 /* Note: This method should be called inside critical section.
- * Wakes the thread and cancels blocking on an object.
+ * Wakes the thread and cancels blocking on a synchronization primitive.
  */
 static inline void sp0re_thread_wake(sp0re_thread* thread)
 {
     // Note: Access is not atomic.
     thread->tick_to_wake_at = g_tick;
 
-    // Note: Stop blocking on any objects.
-    thread->blocking_object = NULL;
+    // Note: Stop blocking on any synchronization primitive.
+    thread->blocked_on = NULL;
 }
 
-static inline void sp0re_thread_block_on_object(sp0re_thread* thread, void* object, sp0re_tick ticks)
+static inline void sp0re_thread_block_on_sync_prim(sp0re_thread* thread, void* sync_prim, sp0re_tick ticks)
 {
     thread->tick_to_wake_at = ticks == SP0RE_TICK_MAX ? ticks : g_tick + ticks;
-    thread->blocking_object = object;
+    thread->blocked_on = sync_prim;
 }
 
-// Note: Get the thread with the highest priority blocking on an object.
-static sp0re_thread* sp0re_get_highest_priority_waiter(void* blocking_object)
+// Note: Get the thread with the highest priority blocked on a given synchronization primitive.
+static sp0re_thread* sp0re_get_highest_priority_waiter(void* sync_prim)
 {
     sp0re_thread* highest_priority_waiter = NULL;
 
     for (uint8_t thread_index = 0U; thread_index < thread_count; ++thread_index) {
         sp0re_thread* thread = threads[thread_index];
 
-        if (thread->blocking_object != blocking_object) {
+        if (thread->blocked_on != sync_prim) {
             continue;
         }
 
@@ -302,8 +302,8 @@ void SysTick_Handler()
             continue;
         }
 
-        if (thread->blocking_object != NULL) {
-            thread->blocking_object = NULL;
+        if (thread->blocked_on != NULL) {
+            thread->blocked_on = NULL;
         }
     }
 
@@ -343,7 +343,7 @@ void sp0re_thread_destroy(sp0re_thread* thread)
     }
 
     SP0RE_ASSERT(thread != &idle_thread);
-    SP0RE_ASSERT(thread->blocking_object == NULL); // TODO: Release resources automatically?
+    SP0RE_ASSERT(thread->blocked_on == NULL); // TODO: Release resources automatically?
 
     uint32_t primask;
     SP0RE_ENTER_CRITICAL(primask);
@@ -456,7 +456,7 @@ sp0re_error sp0re_semaphore_wait(sp0re_semaphore* semaphore, sp0re_tick ticks)
     }
 
     if (ticks != 0U) {
-        sp0re_thread_block_on_object(thread_running, semaphore, ticks);
+        sp0re_thread_block_on_sync_prim(thread_running, semaphore, ticks);
     }
 
     thread_running->semaphore_acquired = false;
@@ -537,7 +537,7 @@ sp0re_error sp0re_mutex_lock(sp0re_mutex* mutex, sp0re_tick ticks)
     }
 
     // Note: Block on the mutex.
-    sp0re_thread_block_on_object(thread_running, mutex, ticks);
+    sp0re_thread_block_on_sync_prim(thread_running, mutex, ticks);
 
     // Note: Priority inheritance protocol.
     if (thread_running->priority > mutex->inherited_priority) {
@@ -560,7 +560,7 @@ sp0re_error sp0re_mutex_lock(sp0re_mutex* mutex, sp0re_tick ticks)
 
 static void sp0re_recalculate_inherited_priority(sp0re_thread* thread)
 {
-    // Note: The thread's priority could have been inherited even if no waiter was found (due to timeout on blocked object).
+    // Note: The thread's priority could have been inherited even if no waiter was found (due to a lock timeout on synchronization primitive).
     sp0re_thread_priority priority = thread_running->base_priority;
 
     /* Note: Iterate through the list of owned mutexes.

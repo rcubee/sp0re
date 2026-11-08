@@ -52,7 +52,7 @@ typedef struct
 
     sp0re_tick tick_to_wake_at;
 
-    void* blocking_object; // A pointer to an object (semaphore/mutex) on which the thread is blocked. The thread can be blocked only one object at a time.
+    void* blocked_on; // A pointer to a synchronization primitive (semaphore/mutex) the thread is blocked on. The thread can be blocked on only one synchronization primitive at a time.
     bool semaphore_acquired; // A flag used to check if semaphore was signaled or timeout occured.
 
     sp0re_mutex* owned_mutexes; // A singly linked list of owned mutexes.
