@@ -16,7 +16,7 @@ static sp0re_thread blinky_thread;
 
 _Alignas(8) static uint8_t blinky_stack[256];
 
-static void blinky_func(void) {
+static void blinky_func(void* arg) {
     while(1) {
         toggle_led();
 
@@ -32,3 +32,17 @@ int main(void) {
     /* Start the scheduler (never returns). */
     sp0re_start();
 }
+```
+
+## TODO
+- Style improvements
+- Provide default config file
+- Tests
+- Stack overflow check (API & config macro)
+- Handler called on thread exit
+- Documenatation of the API
+- Documenatation of simple example
+- Ticks to milliseconds for sleep
+- Stack reusage
+- Naming in code: "object" -> "synchronization primitive"
+- Remove mutex * from mutex_unlock to eliminate bad usage (the last locked mutex should always be the one to unlock first)?
