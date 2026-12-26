@@ -10,6 +10,9 @@
 /* The maximum number of threads that can be started. */
 #define SP0RE_CONF_MAX_THREAD_COUNT 4U
 
+/* The maximum number of mutexes that can be created. */
+#define SP0RE_CONF_MAX_MUTEX_COUNT 2U
+
 /* Assertions. */
 extern void assert_handler(const char*);
 #define TO_STRING_HELPER(x) #x

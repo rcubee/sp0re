@@ -52,10 +52,8 @@ typedef struct
 
     sp0re_tick tick_to_wake_at;
 
-    void* blocked_on; // A pointer to a synchronization primitive (semaphore/mutex) the thread is blocked on. The thread can be blocked on only one synchronization primitive at a time.
+    void* blocked_on; // A pointer to a synchronization primitive the thread is blocked on. The thread can be blocked on only one synchronization primitive at a time.
     bool semaphore_acquired; // A flag used to check if semaphore was signaled or timeout occured.
-
-    sp0re_mutex* owned_mutexes; // A singly linked list of owned mutexes.
 } sp0re_thread;
 
 typedef struct
@@ -67,9 +65,7 @@ typedef struct
 // Note: A single thread can lock multiple mutexes simultaneously.
 struct sp0re_mutex
 {
-    sp0re_mutex* next; // Pointer to the next mutex in the list.
     volatile sp0re_thread* owner; // Pointer to the owner thread.
-    sp0re_thread_priority inherited_priority; // Highest priority inherited through this mutex.
 };
 
 void sp0re_thread_create(
@@ -101,7 +97,7 @@ sp0re_error sp0re_semaphore_wait(sp0re_semaphore* semaphore, sp0re_tick ticks);
 
 void sp0re_semaphore_signal(sp0re_semaphore* semaphore);
 
-void sp0re_mutex_create(sp0re_mutex* mutex);
+sp0re_mutex* sp0re_mutex_create();
 
 sp0re_error sp0re_mutex_lock(sp0re_mutex* mutex, sp0re_tick ticks);
 

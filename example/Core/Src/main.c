@@ -51,7 +51,7 @@ UART_HandleTypeDef huart2;
 _Alignas(8) static uint8_t foo_thread_stack_buf[FOO_THREAD_STACK_BUF_CAPACITY];
 _Alignas(8) static uint8_t bar_thread_stack_buf[BAR_THREAD_STACK_BUF_CAPACITY];
 
-static sp0re_mutex uart_mutex;
+static sp0re_mutex* uart_mutex;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -98,12 +98,12 @@ void idle_thread_func(void*)
 void foo_thread_func(void* message)
 {
     while (1) {
-        sp0re_mutex_lock(&uart_mutex, SP0RE_TICK_MAX);
+        sp0re_mutex_lock(uart_mutex, SP0RE_TICK_MAX);
 
         HAL_UART_Transmit(&huart2, (uint8_t*)message, strlen((char*)message), HAL_MAX_DELAY);
         sp0re_sleep(700);
 
-        sp0re_mutex_unlock(&uart_mutex);
+        sp0re_mutex_unlock(uart_mutex);
 
         sp0re_sleep(300);
     }
@@ -112,12 +112,12 @@ void foo_thread_func(void* message)
 void bar_thread_func(void* message)
 {
     while (1) {
-        sp0re_mutex_lock(&uart_mutex, SP0RE_TICK_MAX);
+        sp0re_mutex_lock(uart_mutex, SP0RE_TICK_MAX);
 
         HAL_UART_Transmit(&huart2, (uint8_t*)message, strlen((char*)message), HAL_MAX_DELAY);
         sp0re_sleep(300);
 
-        sp0re_mutex_unlock(&uart_mutex);
+        sp0re_mutex_unlock(uart_mutex);
 
         sp0re_sleep(500);
     }
@@ -158,7 +158,7 @@ int main(void)
   sp0re_thread foo_thread;
   sp0re_thread bar_thread;
 
-  sp0re_mutex_create(&uart_mutex);
+  uart_mutex = sp0re_mutex_create();
 
   const char* foo_message = "Foo\n";
   sp0re_thread_create(
