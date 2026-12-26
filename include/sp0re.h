@@ -3,31 +3,10 @@
 
 #include <stdint.h>
 #include <stdbool.h>
-#include "sp0re_conf_internal.h"
 
 #define SP0RE_TICK_MAX UINT64_MAX
 
 #define SP0RE_THREAD_PRIORITY_LOWEST 0U
-
-#define SP0RE_DISABLE_IRQ() asm volatile("CPSID i")
-#define SP0RE_ENABLE_IRQ() asm volatile("CPSIE i")
-
-#define SP0RE_ENTER_CRITICAL(primask) \
-    asm volatile( \
-        "MRS %0, primask\n\t" \
-        "CPSID i\n\t" \
-        : /* outputs */ "=r" (primask) \
-        : /* inputs */ \
-        : /* clobbers */ "memory" \
-    )
-
-#define SP0RE_EXIT_CRITICAL(primask) \
-    asm volatile( \
-        "MSR primask, %0\n\t" \
-        : /* outputs */ \
-        : /* inputs */ "r" (primask) \
-        : /* clobbers */ "memory" \
-    )
 
 typedef uint64_t sp0re_tick;
 

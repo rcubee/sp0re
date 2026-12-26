@@ -31,9 +31,6 @@
     #define SP0RE_ASSERT(expression) (void)0
 #endif // SP0RE_CONF_ASSERT
 
-#define SYSTICK_RVR_RELOAD_VALUE ((SP0RE_CONF_CORE_CLK_HZ / SP0RE_CONF_TICK_RATE_HZ) - 1U)
-_Static_assert((SYSTICK_RVR_RELOAD_VALUE >= 0x00000001U && SYSTICK_RVR_RELOAD_VALUE <= 0x00FFFFFFU), "SysTick RVR RELOAD value is out of range.");
-
 // Note: This assertion does not take into account the amount of cycles needed for a context switch.
 _Static_assert(SP0RE_CONF_CORE_CLK_HZ >= SP0RE_CONF_TICK_RATE_HZ, "Core clock has to be greater or equal to tick rate.");
 
