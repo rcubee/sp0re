@@ -44,7 +44,7 @@ typedef struct
 // Note: A single thread can lock multiple mutexes simultaneously.
 struct sp0re_mutex
 {
-    volatile sp0re_thread* owner; // Pointer to the owner thread.
+    sp0re_thread* owner; // Pointer to the owner thread.
 };
 
 void sp0re_thread_create(

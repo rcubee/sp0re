@@ -9,6 +9,7 @@
 #define SP0RE_DISABLE_IRQ() asm volatile("CPSID i")
 #define SP0RE_ENABLE_IRQ() asm volatile("CPSIE i")
 
+// This macro also acts as a compiler barrier because of the "memory" clobber.
 #define SP0RE_ENTER_CRITICAL(primask) \
     asm volatile( \
         "MRS %0, primask\n\t" \
@@ -18,6 +19,7 @@
         : /* clobbers */ "memory" \
     )
 
+// This macro also acts as a compiler barrier because of the "memory" clobber.
 #define SP0RE_EXIT_CRITICAL(primask) \
     asm volatile( \
         "MSR primask, %0\n\t" \

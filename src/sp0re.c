@@ -334,14 +334,15 @@ sp0re_error sp0re_semaphore_wait(sp0re_semaphore* semaphore, sp0re_tick ticks)
 
     thread_running->semaphore_acquired = false;
 
-    SP0RE_EXIT_CRITICAL(primask);
-
     if (ticks != 0U) {
         // Note: Wait for the signal or timeout.
+        // The reschedule must occur before evaluating the mutex->owner or thread_running.
         sp0re_reschedule();
     }
 
-    // TODO: volatile
+    // TODO: Makes no sense to leave primask = 1, breaks the logic below
+    SP0RE_EXIT_CRITICAL(primask);
+
     return thread_running->semaphore_acquired ? SP0RE_OK : SP0RE_ERROR_TIMEOUT;
 }
 
@@ -408,16 +409,17 @@ sp0re_error sp0re_mutex_lock(sp0re_mutex* mutex, sp0re_tick ticks)
     sp0re_thread_block_on_sync_prim(thread_running, mutex, ticks);
 
     // Note: Priority inheritance protocol.
-    if (thread_running->priority > mutex->owner->priority) {
-        sp0re_recalculate_inherited_priority(mutex->owner);
+    sp0re_thread* mutex_owner = mutex->owner;
+    if (thread_running->priority > mutex_owner->priority) {
+        sp0re_recalculate_inherited_priority(mutex_owner);
     }
 
-    SP0RE_EXIT_CRITICAL(primask);
-
+    // The reschedule must occur before evaluating the mutex->owner or thread_running.
     sp0re_reschedule();
 
-    // TOOD: add volatile to the function signature instead of the entire struct?
-    // Note: mutex->owner should be qualified as volatile, because it can change outside of this function.
+    // TODO: It makes no sense to exit with interrupts disabled (primask = 1)
+    SP0RE_EXIT_CRITICAL(primask);
+
     return mutex->owner == thread_running ? SP0RE_OK : SP0RE_ERROR_TIMEOUT;
 }
 
