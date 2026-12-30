@@ -4,6 +4,10 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif // __cplusplus
+
 #define SP0RE_TICK_MAX UINT64_MAX
 
 #define SP0RE_THREAD_PRIORITY_LOWEST 0U
@@ -81,5 +85,9 @@ sp0re_mutex* sp0re_mutex_create();
 sp0re_error sp0re_mutex_lock(sp0re_mutex* mutex, sp0re_tick ticks);
 
 void sp0re_mutex_unlock(sp0re_mutex* mutex);
+
+#ifdef __cplusplus
+}
+#endif // __cplusplus
 
 #endif // SP0RE_H
