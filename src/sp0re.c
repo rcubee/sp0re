@@ -20,7 +20,7 @@ static uint8_t mutex_count;
 // Note: Definition of default idle thread function.
 static void sp0re_default_idle_thread_func(void*)
 {
-    sp0re_arch_default_idle_thread_func();
+    sp0re_arch_default_idle_thread_func(NULL);
 }
 #else
 // Note: Forward declaration of the user-provided idle thread function.
