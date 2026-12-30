@@ -105,6 +105,7 @@ void sp0re_schedule()
 
 /* Note: This method should be called inside critical section.
  * Wakes the thread and cancels blocking on a synchronization primitive.
+ * TODO: Rename to something like prepare_for_wake?
  */
 static inline void sp0re_thread_wake(sp0re_thread* thread)
 {
@@ -297,12 +298,12 @@ void sp0re_wake(sp0re_thread* thread)
 
     sp0re_thread_wake(thread);
 
-    SP0RE_EXIT_CRITICAL(primask);
-
-    // Note: If the waken thread has higher priority, reschedule
+    // Reschedule if the thread woken up has higher priority than the tread running.
     if (thread->priority > thread_running->priority) {
         sp0re_reschedule();
     }
+
+    SP0RE_EXIT_CRITICAL(primask);
 }
 
 void sp0re_semaphore_create(sp0re_semaphore* semaphore, uint8_t max_count)
@@ -354,19 +355,20 @@ void sp0re_semaphore_signal(sp0re_semaphore* semaphore)
     sp0re_thread* thread_to_wake = sp0re_get_highest_priority_waiter(semaphore);
 
     if (thread_to_wake) {
+        thread_to_wake->semaphore_acquired = true;
+
         sp0re_thread_wake(thread_to_wake);
 
-        thread_to_wake->semaphore_acquired = true;
+        // Reschedule if the thread blocked on the semaphore has higher priority than the tread running.
+        if (thread_to_wake->priority > thread_running->priority) {
+            sp0re_reschedule();
+        }
     }
     else if (semaphore->count < semaphore->count_max) {
-        ++semaphore->count;
+        ++(semaphore->count);
     }
 
     SP0RE_EXIT_CRITICAL(primask);
-
-    if (thread_to_wake && (thread_to_wake->priority > thread_running->priority)) {
-        sp0re_reschedule();
-    }
 }
 
 sp0re_mutex* sp0re_mutex_create()
@@ -467,28 +469,22 @@ void sp0re_mutex_unlock(sp0re_mutex* mutex)
 
     mutex->owner = NULL;
 
+    sp0re_thread_priority priority_before = thread_running->priority;
     sp0re_recalculate_inherited_priority(thread_running);
+    sp0re_thread_priority priority_after = thread_running->priority;
 
+    // Pass the mutex ownership.
     sp0re_thread* highest_priority_waiter = sp0re_get_highest_priority_waiter(mutex);
+    if (highest_priority_waiter != NULL) {
+        mutex->owner = highest_priority_waiter;
 
-    if (highest_priority_waiter == NULL) {
-        /* If no waiter was found, simply unlock the mutex. */
-
-        SP0RE_EXIT_CRITICAL(primask);
-
-        // TODO: Reschedule on lowering priority of the current thread releasing mutex?
-
-        return;
+        sp0re_thread_wake(highest_priority_waiter);
     }
 
-    mutex->owner = highest_priority_waiter;
-
-    sp0re_thread_wake(highest_priority_waiter);
-
-    SP0RE_EXIT_CRITICAL(primask);
-
-    // TODO: Reschedule just on lowering priority?
-    if (highest_priority_waiter->priority > thread_running->priority) {
+    // Reschedule on lowering the priority of the thread running (important for PIP).
+    if (priority_after < priority_before) {
         sp0re_reschedule();
     }
+
+    SP0RE_EXIT_CRITICAL(primask);
 }
